@@ -1,0 +1,53 @@
+# .NET Build
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+*.so
+*.dylib
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# User Secrets
+secrets.json
+appsettings.*.local.json
+
+# Logs
+logs/
+*.log
+*.blg
+
+# NuGet
+packages/
+*.nupkg
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+ehthumbs.db
+
+# GeoIP (large binary — download on first run)
+Data/GeoLite2-City.mmdb
+
+# EF Core Migrations backup
+/Migrations/*.backup
+
+# Temp files
+*.tmp
+*.swp
+*~
+stderr.txt
+stdout.txt
+*.http
+
+# Legacy JSON data (migrated to SQL Server)
+Data/bastion_db.json
