@@ -421,17 +421,40 @@ Bastion/
 - **Reset:** Successful login resets the counter
 
 ### SQL Injection Detection
-Seven regex patterns checked against both username and password:
 
-| Pattern | Example Blocked |
-|---------|----------------|
-| Tautology with numeric comparison | `' OR 1=1 --` |
-| `UNION SELECT` | `' UNION SELECT * FROM Users` |
-| DDL statements | `' DROP TABLE Users --` |
-| Inline comments | `` `admin'--` `` |
-| Block comments | `'/* comment */` |
-| Stacked queries | `'; DROP TABLE Users --` |
-| Chained OR conditions | `' OR 'a'='a' OR 'b'='b` |
+Input is validated at **both** the controller layer (`AuthController.ContainsSqlInjection`) and the service layer (`SecurityPatterns.IsMalicious`) for defense in depth.
+
+Seven regex patterns are checked against both `username` and `password` fields on every register and login request:
+
+```csharp
+// SQL Injection Detection — 7 Regex Patterns
+private bool ContainsSqlInjection(string input)
+{
+    var patterns = new[]
+    {
+        @"(\b(OR|AND)\b\s*['""]?\d+['""]?\s*=\s*['""]?\d+['""]?)", // Tautology
+        @"UNION\s+SELECT",                                     // Union
+        @"\b(DROP|ALTER|EXEC|EXECUTE)\b",                     // DDL
+        @"--",                                                // Inline comment
+        @"\/\*.*\*\/",                                        // Block comment
+        @";\s*(DROP|SELECT|INSERT)",                          // Stacked queries
+        @"\bOR\b\s+.*\bOR\b"                                  // Chained OR
+    };
+    return patterns.Any(p => Regex.IsMatch(input, p, RegexOptions.IgnoreCase));
+}
+```
+
+| # | Pattern | Targets | Example Blocked |
+|---|---------|---------|----------------|
+| 1 | Tautology | `OR/AND` with numeric comparison | `' OR '1'='1` |
+| 2 | Union | `UNION SELECT` | `' UNION SELECT * FROM Users` |
+| 3 | DDL | `DROP, ALTER, EXEC, EXECUTE` | `' DROP TABLE Users --` |
+| 4 | Inline comment | `--` | `` admin'-- `` |
+| 5 | Block comment | `/* */` | `'/**/OR/**/1=1--` |
+| 6 | Stacked queries | `;` followed by SQL | `'; DROP TABLE Users --` |
+| 7 | Chained OR | Two or more `OR` clauses | `' OR 'a'='a' OR 'b'='b` |
+
+When a match is found, the API returns `400 Bad Request` with `{"message":"Invalid input detected."}` — the request is rejected before reaching any database operation.
 
 ### Canary Account
 - Pre-seeded `administrator` account with a random 128-char password
